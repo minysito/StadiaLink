@@ -90,6 +90,10 @@ Si falta MSVC, revisa la carga de trabajo C++ de Visual Studio. Si faltan cabece
 
 ## ⚙️ Uso
 
+StadiaLink usa el idioma de presentación de Windows si está disponible y recurre al inglés en los demás casos. Puedes elegir otro idioma, incluido el chino simplificado, en **Ajustes → Idioma** y confirmar con **Guardar y aplicar**.
+
+Para mostrar el mando en una emisión, abre **Ajustes → Overlay para OBS Studio** y exporta el preset de [steb-git](https://github.com/steb-git/stadiacon-inputoverlay). Descomprime el ZIP y añade una fuente **Input Overlay** en OBS. En sus propiedades selecciona el PNG de tu variante y el archivo `stadia-controller.json`. Requiere OBS Studio 30 e Input Overlay 5.0 o versiones posteriores.
+
 La fuerza de vibración se aplica y guarda al mover las barras. Para botones, idioma y otros cambios del perfil, pulsa **Guardar y aplicar**. Cambiar de pestaña descarta los cambios del perfil sin guardar. La casilla de inicio con Windows se guarda inmediatamente. La vibración continua se detiene con **Detener**, al cambiar de pestaña o al cerrar la app.
 
 Los atajos de Windows requieren la app abierta. Los tiempos de respuesta mostrados en Ajustes miden consultas HID y actualización de la interfaz, no la latencia física completa hasta un juego. El audio del jack funciona por USB; no se ofrece audio Bluetooth ni activación de Wi-Fi.
@@ -128,6 +132,8 @@ Solicita permisos de administrador, elimina los paquetes de este controlador y d
 El transporte de vibración Bluetooth utiliza interfaces privadas de Windows, comprobadas en Windows 11 build 26200; pueden cambiar con las actualizaciones del sistema.
 
 GPL-3.0. El controlador parte de [aisk/WinStadia](https://github.com/aisk/WinStadia). Consulta [LICENSE](LICENSE) y [UPSTREAM-README.md](UPSTREAM-README.md). Proyecto independiente de Google y Microsoft.
+
+Traducción al chino simplificado por [Kanadeforever](https://github.com/minysito/StadiaLink/issues/6). Preset y gráficos para OBS por [steb-git](https://github.com/steb-git/stadiacon-inputoverlay), bajo [CC0 1.0](app/assets/obs-overlay/LICENSE.txt).
 
 **Código de terceros incorporado: [aisk/WinStadia](https://github.com/aisk/WinStadia).** Es la base del controlador nativo incluido en este repositorio, con modificaciones de StadiaLink. La integración comprende la estructura UMDF, la traducción de entradas Stadia a XInput y los transportes USB/Bluetooth en `driver/`, además de los scripts e INF derivados.
 

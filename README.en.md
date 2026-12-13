@@ -84,6 +84,10 @@ If MSVC is missing, check Visual Studio's C++ workload. Missing headers or libra
 
 ## ⚙️ Usage
 
+StadiaLink starts in the Windows display language when available and falls back to English. Choose a different language, including Simplified Chinese, under **Settings → Language**, then click **Save and apply**.
+
+To show the controller on stream, go to **Settings → OBS Studio overlay** and export the preset by [steb-git](https://github.com/steb-git/stadiacon-inputoverlay). Extract the ZIP and add an **Input Overlay** source in OBS. In the source properties, select the PNG for your preferred variant and the `stadia-controller.json` configuration. Requires OBS Studio 30 and Input Overlay 5.0 or later.
+
 Vibration gain applies and saves as you move its sliders. For buttons, language and other profile changes, click **Save and apply**. Switching tabs discards unsaved profile changes. The Windows startup checkbox saves immediately and starts StadiaLink in the tray when that user signs in. Continuous vibration stops with **Stop**, on tab changes, disconnection or app exit.
 
 Keyboard shortcuts require the app to remain open, including in the tray. Configure the same push-to-talk key or combination in your game or voice app. The driver retains the applied XInput configuration when the interface closes.
@@ -116,6 +120,8 @@ Uninstall through Windows **Installed apps**. To remove only the driver from a b
 This requests administrator privileges, removes this driver's packages and returns the controller to Windows' built-in HID driver. Reconnection may be needed.
 
 ## 🤝 Compatibility, credits and license
+
+Simplified Chinese translation by [Kanadeforever](https://github.com/minysito/StadiaLink/issues/6). OBS preset and artwork by [steb-git](https://github.com/steb-git/stadiacon-inputoverlay), released under [CC0 1.0](app/assets/obs-overlay/LICENSE.txt).
 
 Bluetooth vibration uses private Windows interfaces tested on Windows 11 build **26200**; system updates may change them. The audio jack works over USB. Bluetooth audio, integrated microphone activation and Wi-Fi activation are not provided. Timing figures measure HID queries and interface updates, not total physical latency through a game and display.
 
