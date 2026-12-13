@@ -88,7 +88,7 @@ namespace StadiaStudio {
                 string target=name;Button b=Ui.Button(name,()=>Navigate(target,true));b.HorizontalContentAlignment=HorizontalAlignment.Left;b.Margin=new Thickness(0,0,0,8);b.BorderThickness=new Thickness(0);
                 navigation[name]=b;nav.Children.Add(b);
             }
-            StackPanel sideFoot=new StackPanel();sideFoot.Children.Add(connection);sideFoot.Children.Add(Ui.Gap(8));sideFoot.Children.Add(deviceText);sideFoot.Children.Add(Ui.Gap(8));sideFoot.Children.Add(batteryText);sideFoot.Children.Add(Ui.Gap(20));sideFoot.Children.Add(Ui.T("StadiaLink 1.0.3",10,Ui.Muted));Grid.SetRow(sideFoot,2);side.Children.Add(sideFoot);sidebar.Child=side;shell.Children.Add(sidebar);
+            StackPanel sideFoot=new StackPanel();sideFoot.Children.Add(connection);sideFoot.Children.Add(Ui.Gap(8));sideFoot.Children.Add(deviceText);sideFoot.Children.Add(Ui.Gap(8));sideFoot.Children.Add(batteryText);sideFoot.Children.Add(Ui.Gap(20));sideFoot.Children.Add(Ui.T("StadiaLink 1.0.4",10,Ui.Muted));Grid.SetRow(sideFoot,2);side.Children.Add(sideFoot);sidebar.Child=side;shell.Children.Add(sidebar);
             Grid main=new Grid{Margin=new Thickness(30,0,30,0)};Grid.SetColumn(main,1);shell.Children.Add(main);
             main.RowDefinitions.Add(new RowDefinition{Height=new GridLength(34)});main.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});main.RowDefinitions.Add(new RowDefinition());main.RowDefinitions.Add(new RowDefinition{Height=new GridLength(30)});
             Grid chrome=new Grid();chrome.MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else if(e.LeftButton==MouseButtonState.Pressed)DragMove();};
