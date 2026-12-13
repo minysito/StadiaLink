@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- Detect the Windows display language on first launch, with English as the fallback. Added Simplified Chinese, contributed by Kanadeforever (#6).
+- Added a language picker to the installer, updater and uninstaller. An explicit choice carries over to StadiaLink after successful installation or update.
+- Moved the language selector to the top of Settings and added an offline export of the Stadia controller preset for OBS Input Overlay by steb-git (CC0 1.0).
+
 ## 1.0.3
 
 - Fixed Bluetooth rumble on Windows 11 24H2 (build 26100) by probing its GATT device interface IID, with fallback to the existing interface (#3).

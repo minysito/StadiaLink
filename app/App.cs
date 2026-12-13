@@ -11,8 +11,8 @@ using System.Reflection;
 [assembly:AssemblyDescription("Native Stadia controller settings")]
 [assembly:AssemblyCompany("StadiaLink")]
 [assembly:AssemblyProduct("StadiaLink")]
-[assembly:AssemblyVersion("1.0.3.0")]
-[assembly:AssemblyFileVersion("1.0.3.0")]
+[assembly:AssemblyVersion("1.0.4.0")]
+[assembly:AssemblyFileVersion("1.0.4.0")]
 
 namespace StadiaStudio {
     public static class Entry {
