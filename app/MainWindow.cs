@@ -4,6 +4,7 @@ using Path=System.IO.Path;
 using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Threading;
 using System.Collections.Concurrent;
@@ -270,8 +271,9 @@ namespace StadiaStudio {
         void EditVoiceShortcut(int source,string title){draft.EnsureActions();StackPanel body=Section(Destination.Physical[source],title,"Configura esta misma combinación en el juego o en Discord.");body.Margin=new Thickness(24);ComboBox keys=new ComboBox{ItemsSource=KeyOption.All};keys.SelectedItem=((KeyOption[])keys.ItemsSource).First(k=>k.Code==(Profile.KeySupported(draft.Keys[source])?draft.Keys[source]:source==12?120:source==11?121:122));body.Children.Add(keys);WrapPanel flags=new WrapPanel();var checks=new Dictionary<int,CheckBox>();foreach(int bit in new[]{1,2,4,8}){CheckBox check=new CheckBox{Content=bit==1?"Ctrl":bit==2?"Alt":bit==4?"Shift":"Win",IsChecked=(draft.Modifiers[source]&bit)!=0,Margin=new Thickness(0,14,18,14)};flags.Children.Add(check);checks[bit]=check;}body.Children.Add(flags);CheckBox hold=new CheckBox{Content="Mantener la tecla mientras pulso el botón",IsChecked=draft.Actions[source]==13||(draft.Actions[source]==0&&source==12)};body.Children.Add(hold);body.Children.Add(Ui.Gap(18));body.Children.Add(Ui.T("Marcado: pulsar para hablar. Desmarcado: atajo para alternar el silencio del micrófono o cualquier otra acción.",12,Ui.Muted));body.Children.Add(Ui.Gap(22));Window dialog=new Window{Title=I18n.T("Configurar atajo"),Owner=this,Width=520,Height=430,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Ui.Background,Foreground=Ui.Text,Content=body};Ui.Styles(dialog.Resources);body.Children.Add(Ui.Button("Actualizar borrador",()=>{int modifiers=0;foreach(var pair in checks)if(pair.Value.IsChecked==true)modifiers|=pair.Key;SetVoiceShortcut(source,((KeyOption)keys.SelectedItem).Code,modifiers,hold.IsChecked==true);dialog.DialogResult=true;},true));I18n.TranslateTree(body);dialog.ShowDialog();}
         void BuildApplication() {
             StackPanel content=Section("","Ajustes","");
-            StackPanel prefs=Section("PREFERENCIAS","Inicio y avisos","");CheckBox startup=new CheckBox{Content="Iniciar con Windows",IsChecked=draftStartup};startup.Checked+=(s,e)=>SaveStartupSetting(startup,true);startup.Unchecked+=(s,e)=>SaveStartupSetting(startup,false);prefs.Children.Add(startup);CheckBox notifications=new CheckBox{Content="Avisos de conexión y batería",IsChecked=draftNotifications,Margin=new Thickness(0,12,0,0)};notifications.Checked+=(s,e)=>{draftNotifications=true;preferencesDirty=true;MarkDirty();};notifications.Unchecked+=(s,e)=>{draftNotifications=false;preferencesDirty=true;MarkDirty();};prefs.Children.Add(notifications);prefs.Children.Add(Ui.Gap(12));content.Children.Add(Ui.Card(prefs));content.Children.Add(Ui.Gap(20));
-            StackPanel language=Section("LINK","Idioma","");ComboBox languages=new ComboBox{ItemsSource=I18n.Options,ItemTemplate=I18n.LanguageTemplate(),SelectedItem=I18n.Options.First(o=>o.Code==draftLanguage),MinWidth=260,HorizontalAlignment=HorizontalAlignment.Left};languages.SelectionChanged+=(s,e)=>{LanguageOption choice=languages.SelectedItem as LanguageOption;if(choice!=null&&choice.Code!=I18n.Code){draftLanguage=choice.Code;I18n.Set(choice.Code);FillProfiles();preferencesDirty=true;MarkDirty();I18n.TranslateTree(Content as DependencyObject);Navigate(route);}};languagePicker=languages;language.Children.Add(languages);content.Children.Add(Ui.Card(language));content.Children.Add(Ui.Gap(20));
+            AddLanguageSettings(content);
+            StackPanel prefs=Section("","Inicio y avisos","");CheckBox startup=new CheckBox{Content="Iniciar con Windows",IsChecked=draftStartup};startup.Checked+=(s,e)=>SaveStartupSetting(startup,true);startup.Unchecked+=(s,e)=>SaveStartupSetting(startup,false);prefs.Children.Add(startup);CheckBox notifications=new CheckBox{Content="Avisos de conexión y batería",IsChecked=draftNotifications,Margin=new Thickness(0,12,0,0)};notifications.Checked+=(s,e)=>{draftNotifications=true;preferencesDirty=true;MarkDirty();};notifications.Unchecked+=(s,e)=>{draftNotifications=false;preferencesDirty=true;MarkDirty();};prefs.Children.Add(notifications);content.Children.Add(Ui.Card(prefs));content.Children.Add(Ui.Gap(20));
+            AddOverlaySettings(content);
             StackPanel quick=Section("ATAJOS","Voz y accesos rápidos","");
             foreach(int source in new[]{12,11,10}){int id=source;string label=id==12?"Pulsar para hablar · Asistente":id==11?"Silenciar / activar micrófono · Captura":"Atajo adicional · Stadia";quick.Children.Add(Ui.Button(label,()=>EditVoiceShortcut(id,label)));quick.Children.Add(Ui.Gap(8));}content.Children.Add(Ui.Card(quick));content.Children.Add(Ui.Gap(20));
             Panel previousParent=devicePicker.Parent as Panel;if(previousParent!=null)previousParent.Children.Remove(devicePicker);
@@ -286,14 +288,68 @@ namespace StadiaStudio {
             updateDownload=Ui.Button("Ver descargas en GitHub",()=>RunSync(()=>Process.Start(newRelease==null?UpdateChecker.ReleasesUrl:newRelease.Url)));updates.Children.Add(updateDownload);RefreshUpdateStatus();
             content.Children.Add(Ui.Card(updates));content.Children.Add(Ui.Gap(20));
             StackPanel about=Section("LINK","Archivos","");
-            about.Children.Add(Ui.Button("Abrir carpeta de perfiles",()=>RunSync(()=>{Directory.CreateDirectory(ProfileLibrary.DirectoryPath);Process.Start(ProfileLibrary.DirectoryPath);})));about.Children.Add(Ui.Gap(16));about.Children.Add(Ui.T("1.0.3 · GPLv3",12,Ui.Muted));about.Children.Add(Ui.Gap(8));about.Children.Add(Ui.T("",12,Ui.Muted));content.Children.Add(Ui.Card(about));page.Children.Add(new ScrollViewer{Content=content});
+            about.Children.Add(Ui.Button("Abrir carpeta de perfiles",()=>RunSync(()=>{Directory.CreateDirectory(ProfileLibrary.DirectoryPath);Process.Start(ProfileLibrary.DirectoryPath);})));
+            content.Children.Add(Ui.Card(about));page.Children.Add(new ScrollViewer{Content=content});
+        }
+        void AddLanguageSettings(StackPanel content){
+            Grid row=new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
+            row.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+            TextBlock title=Ui.T("Idioma",18,null,true);
+            title.VerticalAlignment=VerticalAlignment.Center;
+            title.Margin=new Thickness(0,0,20,0);
+            row.Children.Add(title);
+            ComboBox languages=new ComboBox {
+                ItemsSource=I18n.Options,ItemTemplate=I18n.LanguageTemplate(),
+                SelectedItem=I18n.Options.First(o=>o.Code==draftLanguage),MinWidth=210
+            };
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(languages,title);
+            languages.SelectionChanged+=(s,e)=>{
+                LanguageOption choice=languages.SelectedItem as LanguageOption;
+                if(choice==null||choice.Code==I18n.Code)return;
+                bool hadFocus=languages.IsKeyboardFocusWithin;
+                draftLanguage=choice.Code;
+                I18n.Set(choice.Code);
+                FillProfiles();
+                preferencesDirty=true;
+                MarkDirty();
+                I18n.TranslateTree(Content as DependencyObject);
+                Navigate(route);
+                if(hadFocus)languagePicker.Focus();
+            };
+            languagePicker=languages;
+            Grid.SetColumn(languages,1);
+            row.Children.Add(languages);
+            content.Children.Add(Ui.Card(row,18));
+            content.Children.Add(Ui.Gap(16));
+        }
+        void AddOverlaySettings(StackPanel content){
+            StackPanel overlay=Section("","Overlay para OBS Studio","Requiere OBS Studio 30 o posterior e Input Overlay 5.0 o posterior.");
+            overlay.Children.Add(Ui.T("Diseño de steb-git · CC0 1.0",12,Ui.Muted));
+            overlay.Children.Add(Ui.Gap(12));
+            Button export=Ui.Button("Exportar preset para OBS",()=>RunSync(ExportObsPreset));
+            export.HorizontalAlignment=HorizontalAlignment.Left;
+            overlay.Children.Add(export);
+            content.Children.Add(Ui.Card(overlay));
+            content.Children.Add(Ui.Gap(20));
+        }
+        void ExportObsPreset(){
+            SaveFileDialog dialog=new SaveFileDialog {
+                Filter=I18n.T("Archivo ZIP (*.zip)")+"|*.zip",FileName="stadialink-obs-overlay.zip",DefaultExt=".zip"
+            };
+            if(dialog.ShowDialog(this)!=true)return;
+            using(Stream preset=Assembly.GetExecutingAssembly().GetManifestResourceStream("obs-overlay.zip")){
+                if(preset==null)throw new FileNotFoundException("No se pudo completar la operación.");
+                using(FileStream output=File.Create(dialog.FileName))preset.CopyTo(output);
+            }
+            I18n.SetText(footer,"Preset para OBS exportado.");
         }
         void DeviceChanged(object sender,SelectionChangedEventArgs e){PadInfo info=devicePicker.SelectedItem as PadInfo;if(info==null || (pad!=null && pad.Path==info.Path))return;RunSync(()=>{if(pad!=null)pad.Dispose();pad=new Controller(info.Path);status=null;loadedHardware=null;activeActions=null;desktopActions.Release();batteryLevel=null;nextBattery=DateTime.MinValue;pendingApply=false;nextDiscovery=DateTime.UtcNow.AddSeconds(2);});}
         async Task RepairDriver(){if(pad!=null){pad.Dispose();pad=null;}string file=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"driver","install.ps1");if(!File.Exists(file))throw new FileNotFoundException("Abre el instalador de StadiaLink para instalar el controlador.");await InstallerActions.RunDriver(file,false);nextDiscovery=DateTime.MinValue;I18n.SetText(footer,"Controlador instalado. Si Windows lo pide, reconecta el mando o reinicia el equipo.");}
         async Task ApplyDraft() {
             draft.Validate();if(library.Profiles.Any(p=>p.Name.Equals(draft.Name,StringComparison.OrdinalIgnoreCase)&&p.Name!=originalName))throw new InvalidOperationException("Ya existe un perfil con ese nombre.");
             Profile copy=draft.Clone();Controller device=pad;if(device!=null){if(status==null || status.ConfigVersion!=1)throw new InvalidOperationException("Instala el controlador incluido para configurar el mando.");if((copy.StrongScale>100||copy.WeakScale>100)&&!status.RumbleGainSupported)throw new InvalidOperationException("Actualiza el controlador para ampliar la vibración.");await motorUpdate;await Task.Run(()=>{lock(device)device.Apply(copy);});}
-            if(preferencesDirty){InstallerActions.SavePreferences(draftStartup,draftNotifications);I18n.Save();notificationsEnabled=draftNotifications;if(!notificationsEnabled&&tray!=null)tray.ClearNotifications();preferencesDirty=false;}
+            if(preferencesDirty){InstallerActions.SavePreferences(draftStartup,draftNotifications);if(draftLanguage!=I18n.Saved)I18n.Save();notificationsEnabled=draftNotifications;if(!notificationsEnabled&&tray!=null)tray.ClearNotifications();preferencesDirty=false;}
             int index=library.Profiles.FindIndex(p=>p.Name==originalName);if(index<0)index=0;library.Profiles[index]=copy;library.Selected=copy.Name;library.Applied=copy.Name;library.Save();originalName=copy.Name;dirty=false;pendingApply=device==null;desktopActions.Release();activeActions=device==null?null:copy.Clone();FillProfiles();if(saveState!=null)I18n.SetText(saveState,device==null?"Guardado · pendiente de conexión":"Aplicado al mando");
             I18n.SetText(footer,device==null?"Perfil guardado. Se aplicará cuando conectes el mando con StadiaLink abierto.":"Perfil guardado y aplicado.");
             if(route=="Perfiles")Navigate("Perfiles");
@@ -379,7 +435,7 @@ namespace StadiaStudio {
             PngBitmapEncoder encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));using(FileStream f=File.Create(path))encoder.Save(f);
         }
         public void SetPageForTest(string name){Navigate(name,true);}
-        public async Task VerifyLanguages(string directory){Directory.CreateDirectory(directory);string savedCode=I18n.Saved;Profile original=draft.Clone();string oldRoute=route;bool oldDirty=dirty,oldPreferences=preferencesDirty;try{Navigate("Ajustes");foreach(LanguageOption option in I18n.Options){languagePicker.SelectedItem=option;if(I18n.Code!=option.Code)throw new Exception("Language selector failed.");foreach(string tab in new[]{"Mando","Sticks y gatillos","Vibración","Perfiles","Ajustes"}){Navigate(tab);await Dispatcher.InvokeAsync(()=>{},DispatcherPriority.ApplicationIdle);await Task.Delay(40);ExportSnapshot(Path.Combine(directory,option.Code+"-"+tab.Replace(" ","-")+".png"));File.WriteAllLines(Path.Combine(directory,option.Code+"-"+tab.Replace(" ","-")+".txt"),VisualChildren<TextBlock>(this).Select(t=>t.Text).Concat(VisualChildren<ComboBox>(this).Where(c=>c!=languagePicker).SelectMany(c=>c.Items.Cast<object>().Select(i=>i.ToString()))));}VerifyShortcutDialog(Path.Combine(directory,option.Code+"-shortcut.png"));I18n.VerifyCatalog();if(option.Code!="es"&&I18n.T("Guardar y aplicar")=="Guardar y aplicar")throw new Exception("Translation missing.");}languagePicker.SelectedItem=I18n.Options.First(o=>o.Code=="de");Navigate("Mando",true);if(I18n.Code!=savedCode||preferencesDirty)throw new Exception("Pending language was not discarded.");File.WriteAllText(Path.Combine(directory,"result.txt"),"PASS: four language selector values, twenty rendered pages, pending language discarded on tab change, profile data unchanged.");}finally{I18n.Set(savedCode);draftLanguage=savedCode;draft=original;dirty=oldDirty;preferencesDirty=oldPreferences;I18n.TranslateTree(Content as DependencyObject);Navigate(oldRoute);}}
+        public async Task VerifyLanguages(string directory){Directory.CreateDirectory(directory);string savedCode=I18n.Saved;Profile original=draft.Clone();string oldRoute=route;bool oldDirty=dirty,oldPreferences=preferencesDirty;try{Navigate("Ajustes");foreach(LanguageOption option in I18n.Options){languagePicker.SelectedItem=option;if(I18n.Code!=option.Code)throw new Exception("Language selector failed.");foreach(string tab in new[]{"Mando","Sticks y gatillos","Vibración","Perfiles","Ajustes"}){Navigate(tab);await Dispatcher.InvokeAsync(()=>{},DispatcherPriority.ApplicationIdle);await Task.Delay(40);ExportSnapshot(Path.Combine(directory,option.Code+"-"+tab.Replace(" ","-")+".png"));File.WriteAllLines(Path.Combine(directory,option.Code+"-"+tab.Replace(" ","-")+".txt"),VisualChildren<TextBlock>(this).Select(t=>t.Text).Concat(VisualChildren<ComboBox>(this).Where(c=>c!=languagePicker).SelectMany(c=>c.Items.Cast<object>().Select(i=>i.ToString()))));}VerifyShortcutDialog(Path.Combine(directory,option.Code+"-shortcut.png"));I18n.VerifyCatalog();if(option.Code!="es"&&I18n.T("Guardar y aplicar")=="Guardar y aplicar")throw new Exception("Translation missing.");}languagePicker.SelectedItem=I18n.Options.First(o=>o.Code!=savedCode);Navigate("Mando",true);if(I18n.Code!=savedCode||preferencesDirty)throw new Exception("Pending language was not discarded.");File.WriteAllText(Path.Combine(directory,"result.txt"),"PASS: five language selector values, twenty-five rendered pages, pending language discarded on tab change, profile data unchanged.");}finally{I18n.Set(savedCode);draftLanguage=savedCode;draft=original;dirty=oldDirty;preferencesDirty=oldPreferences;I18n.TranslateTree(Content as DependencyObject);Navigate(oldRoute);}}
         public async Task VerifyLiveMotorGains(string file){
             ProfileLibrary previous=library;Profile oldDraft=draft;string oldName=originalName,oldRoute=route;bool oldDirty=dirty;
             Action oldPersist=persistMotorProfiles;var oldSend=sendMotorGains;int writes=0,saves=0;Profile hardware=new Profile();hardware.Map[0]=4;
